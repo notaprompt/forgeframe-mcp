@@ -1,0 +1,25 @@
+{
+  "name": "forgeframe",
+  "private": true,
+  "description": "Local agent memory, model routing, and inference-boundary provenance",
+  "homepage": "https://campos.works/projects/forgeframe",
+  "author": "Alexander Campos <alex@campos.works> (https://campos.works)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/notaprompt/forgeframe-mcp.git"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "dev": "npm run dev --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.18"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@forgeframe/proxy",
+  "version": "0.1.1",
+  "description": "Local localhost proxy -- scrub, inject, rehydrate, log",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "forgeframe-proxy": "dist/bin.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/notaprompt/forgeframe-mcp.git",
+    "directory": "packages/proxy"
+  },
+  "files": ["dist/", "defaults/"],
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@forgeframe/core": "^0.1.1",
+    "@forgeframe/memory": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
