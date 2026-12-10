@@ -14,6 +14,7 @@
  *   forgeframe loom reflect [--min-cluster-size N]
  *   forgeframe loom status
  *   forgeframe loom proposals [--limit N]
+ *   forgeframe export --harness <name|all> [--out-dir D] [--dry-run] [--project] [--include-proxy] [--paid-api] [--json]
  */
 
 import { isDaemonRunning, stopDaemon, serveDaemon } from './daemon.js';
@@ -200,6 +201,75 @@ async function main() {
       break;
     }
 
+    case 'export': {
+      const { ALL_HARNESSES, exportHarnesses } = await import('./harness-export.js');
+      const rawHarness = flag('harness', 'all');
+      const selected =
+        rawHarness === 'all'
+          ? [...ALL_HARNESSES]
+          : rawHarness.split(',').map((s) => s.trim()).filter(Boolean);
+
+      const unknown = selected.filter(
+        (h) => !(ALL_HARNESSES as readonly string[]).includes(h),
+      );
+      if (unknown.length > 0 || selected.length === 0) {
+        process.stderr.write(
+          `Unknown harness: ${unknown.join(', ') || '(empty)'}. Valid: ${ALL_HARNESSES.join(', ')}, all\n`,
+        );
+        process.exit(1);
+      }
+
+      const outDir = args.includes('--out-dir') ? flag('out-dir', '') : undefined;
+      const dryRun = args.includes('--dry-run');
+      const projectMode = args.includes('--project');
+      const includeProxy = args.includes('--include-proxy');
+      const paidApi = args.includes('--paid-api');
+      const jsonOut = args.includes('--json');
+
+      let memories: Array<{ id: string; content: string; tags: string[]; sensitivity: 'public' | 'sensitive' | 'local-only' }> | undefined;
+      if (args.includes('--with-brief')) {
+        const { existsSync } = await import('node:fs');
+        const config = (await import('./config.js')).loadConfig();
+        if (existsSync(config.dbPath)) {
+          const { MemoryStore } = await import('@forgeframe/memory');
+          const store = new MemoryStore({ dbPath: config.dbPath });
+          memories = store.getRecent(50).map((m) => ({
+            id: m.id,
+            content: m.content,
+            tags: m.tags,
+            sensitivity: m.sensitivity,
+          }));
+          store.close();
+        } else {
+          memories = [];
+        }
+      }
+
+      const result = exportHarnesses({
+        harnesses: selected as import('./harness-export.js').TargetHarness[],
+        outDir: outDir || undefined,
+        projectDir: process.cwd(),
+        projectMode,
+        includeProxy,
+        paidApi,
+        dryRun,
+        memories,
+      });
+
+      if (jsonOut) {
+        process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+      } else {
+        for (const a of result.artifacts) {
+          const status = a.written ? 'WROTE' : 'DRY-RUN';
+          process.stdout.write(`[${status}] (${a.harness}) ${a.targetPath}\n`);
+          if (dryRun) {
+            process.stdout.write(a.content + '\n');
+          }
+        }
+      }
+      break;
+    }
+
     default:
       process.stderr.write([
         'ForgeFrame CLI',
@@ -210,6 +280,7 @@ async function main() {
         '  forgeframe stop                Stop daemon',
         '  forgeframe status              Show daemon status',
         '  forgeframe serve [--port N]    Run in foreground',
+        '  forgeframe export --harness <name|all> [--out-dir D] [--dry-run] [--project] [--include-proxy] [--paid-api] [--with-brief] [--json]',
         '  forgeframe link                Auto-link all memories (create edges)',
         '  forgeframe catalog             Enrich memories with titles/insights via Ollama',
         '  forgeframe token               Show token (or generate if none)',
