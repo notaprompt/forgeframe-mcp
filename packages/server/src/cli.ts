@@ -229,10 +229,12 @@ async function main() {
       let memories: Array<{ id: string; content: string; tags: string[]; sensitivity: 'public' | 'sensitive' | 'local-only' }> | undefined;
       if (args.includes('--with-brief')) {
         const { existsSync } = await import('node:fs');
-        const config = (await import('./config.js')).loadConfig();
-        if (existsSync(config.dbPath)) {
+        const dbPath = args.includes('--db')
+          ? flag('db', '')
+          : (await import('./config.js')).loadConfig().dbPath;
+        if (dbPath && existsSync(dbPath)) {
           const { MemoryStore } = await import('@forgeframe/memory');
-          const store = new MemoryStore({ dbPath: config.dbPath });
+          const store = new MemoryStore({ dbPath });
           memories = store.getRecent(50).map((m) => ({
             id: m.id,
             content: m.content,
@@ -280,7 +282,7 @@ async function main() {
         '  forgeframe stop                Stop daemon',
         '  forgeframe status              Show daemon status',
         '  forgeframe serve [--port N]    Run in foreground',
-        '  forgeframe export --harness <name|all> [--out-dir D] [--dry-run] [--project] [--include-proxy] [--paid-api] [--with-brief] [--json]',
+        '  forgeframe export --harness <name|all> [--out-dir D] [--db P] [--dry-run] [--project] [--include-proxy] [--paid-api] [--with-brief] [--json]',
         '  forgeframe link                Auto-link all memories (create edges)',
         '  forgeframe catalog             Enrich memories with titles/insights via Ollama',
         '  forgeframe token               Show token (or generate if none)',
